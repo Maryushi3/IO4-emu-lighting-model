@@ -50,6 +50,9 @@ const uint16_t kIo4Service = 1 << 6;
 
 uint8_t coinCount = 0;
 
+// Hand effect on top of game LEDs (runtime setting, see config.h).
+bool gameHandOverlay = GAME_HAND_OVERLAY_DEFAULT;
+
 void sendGameInput(const Inputs &in, uint8_t beams) {
   if (activeInputMode == INPUT_IO4) {
     io4Hid.poll();
@@ -351,7 +354,7 @@ void appLoop() {
     else if (t < kPulseOffMs + kPulseOnMs) ledsShowPresetColors();
     else ledsShowEffect();  // live preview
   } else if (gameLedsActive()) {
-    ledsShowGame(gameLedsColors(0), gameLedsColors(1));
+    ledsShowGame(gameLedsColors(0), gameLedsColors(1), gameHandOverlay);
   } else {
     ledsShowEffect();
   }

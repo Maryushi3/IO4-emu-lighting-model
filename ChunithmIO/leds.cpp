@@ -14,6 +14,7 @@ uint32_t lastShowMs = 0;
 
 // Hand effect state (maryushi3's fades).
 CRGB fx[2][LEDS_PER_TOWER];
+uint8_t handLevel[3];  // 0-255 per level, for the game overlay
 CRGB color[2];      // full color per tower
 CRGB colorDead[2];  // background color per tower
 uint32_t lastFadeMs = 0;
@@ -52,6 +53,7 @@ void fadeStep(uint8_t beams) {
     const bool active = beams & (0x03 << (level * 2));
     const int delta = active ? FADE_UP_STEP : -FADE_DOWN_STEP;
     const uint8_t s = kLevelStrip[level];
+    handLevel[level] = stepChannel(handLevel[level], delta, 0, 255);
     for (uint8_t t = 0; t < 2; t++) {
       CRGB &c = fx[t][s];
       c.r = stepChannel(c.r, delta, colorDead[t].r, color[t].r);
@@ -150,10 +152,27 @@ void ledsShowEffect() {
   frameGameMode = false;
 }
 
-void ledsShowGame(const CRGB *left, const CRGB *right) {
+// Same hue, max channel raised to GAME_HAND_BOOST_PEAK (never dimmed).
+static CRGB boosted(const CRGB &c) {
+  uint8_t m = c.r > c.g ? c.r : c.g;
+  if (c.b > m) m = c.b;
+  if (m == 0 || m >= GAME_HAND_BOOST_PEAK) return c;
+  return CRGB((uint16_t)c.r * GAME_HAND_BOOST_PEAK / m, (uint16_t)c.g * GAME_HAND_BOOST_PEAK / m,
+              (uint16_t)c.b * GAME_HAND_BOOST_PEAK / m);
+}
+
+void ledsShowGame(const CRGB *left, const CRGB *right, bool handOverlay) {
   for (uint8_t i = 0; i < LEDS_PER_TOWER; i++) {
     out[0][i] = left[i];
     out[1][i] = right[i];
+  }
+  if (handOverlay) {
+    for (uint8_t level = 0; level < 3; level++) {
+      const uint8_t amount = handLevel[level];
+      if (!amount) continue;
+      const uint8_t s = kLevelStrip[level];
+      for (uint8_t t = 0; t < 2; t++) out[t][s] = blend(out[t][s], boosted(out[t][s]), amount);
+    }
   }
   frameGameMode = true;
 }

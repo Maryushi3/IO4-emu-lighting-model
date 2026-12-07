@@ -20,7 +20,8 @@ void ledsUpdateEffect(uint8_t beams);
 // What the towers show this pass. Exactly one source is chosen per pass by
 // the caller.
 void ledsShowEffect();                   // built-in preset + hand effect
-void ledsShowGame(const CRGB *left, const CRGB *right);
+// handOverlay: brighten the game color where a hand is (see config.h).
+void ledsShowGame(const CRGB *left, const CRGB *right, bool handOverlay);
 void ledsShowSolid(const CRGB &color);   // menu feedback, built-in brightness
 void ledsShowPresetColors();             // full preset colors on all LEDs
 

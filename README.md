@@ -92,6 +92,8 @@ While segatools sends LED data to the board's USB serial port, the towers show t
 
 If the game colors appear upside down on the towers, set `GAME_LED_REVERSED` to 1 in `ChunithmIO/config.h`.
 
+Optional hand effect on top of the game colors: the level with your hand fades to a brighter version of the game's own color and back (black stays black). It is off by default (pure game LEDs). For now, turn it on at build time with `GAME_HAND_OVERLAY_DEFAULT` 1 (in `ChunithmIO/config.h`, or `-DGAME_HAND_OVERLAY_DEFAULT=1` in `build_flags`); a serial command to switch it at runtime is planned. `GAME_HAND_BOOST_PEAK` sets how bright it gets.
+
 ## segatools settings
 
 For the TeamTofuShop fork; no code changes needed. Do not use a custom `[chuniio] path=` DLL: it replaces the stock chuniio and the LED output stops.

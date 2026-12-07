@@ -64,6 +64,16 @@
 // frame arrived since it was opened, OR while frames arrived within this
 // timeout (covers hosts that never set DTR).
 #define GAME_LED_TIMEOUT_MS 2000
+// Hand effect on top of the game colors: the level with the hand fades from
+// the game color to the same hue made brighter (max channel brought up to
+// GAME_HAND_BOOST_PEAK), same +10/-3 fades as the built-in effect. Black
+// stays black. Start value of a runtime setting (0 = pure game LEDs); a
+// serial command to switch it is planned.
+#ifndef GAME_HAND_OVERLAY_DEFAULT  // can also be set with -D in build_flags
+#define GAME_HAND_OVERLAY_DEFAULT 0
+#endif
+#define GAME_HAND_BOOST_PEAK 192
+
 // Strip index i shows game LED 50+i (left) / 60+i (right). The game and the
 // cab feed the tower from the same connector, so this is most likely right.
 // Set to 1 if the game colors appear upside down on the towers.
