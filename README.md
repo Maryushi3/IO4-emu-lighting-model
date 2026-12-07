@@ -1,13 +1,155 @@
-# ChunithmIO Lightning Model
+# ChunithmIO Air Towers (IO4 / keyboard)
 
-Use a Chunithm control panel on PC!
+Use real arcade CHUNITHM air towers (Air Strings) on a PC that runs CHUNITHM through segatools.
 
-This fork adds reactive lightning to the air towers, and in the future maybe some on-boot preset settings selection.
+This is a fork of [maryushi3/ChunithmIO-Lightning-Model](https://github.com/maryushi3/ChunithmIO-Lightning-Model) (itself a fork of [CrazyRedMachine/ChunithmIO](https://github.com/CrazyRedMachine/ChunithmIO)). The wiring is unchanged; three optional buttons were added (test, service, coin).
 
-Oh and the pinout is slightly changed from the upstream, to work with a Pro Micro board.
+Firmware for an ATmega32u4 Pro Micro (5V, 16 MHz):
 
-> [!WARNING]
-> Due to the LED code here being so simple, you **must** have a relatively recent version of the FastLED library installed, otherwise, your air tower LEDs will flicker. I'm not sure which would be the minimum required, but **3.9.4** is proven to work.
+- **3 input modes**: SEGA IO4 emulation, keyboard F13-F18, keyboard a-f.
+- **Test / service / coin buttons**, sent in the active input mode.
+- **Tower LEDs** from the built-in presets (maryushi3's 8 color presets and 3 background modes with the hand effect) or from the game (segatools LED data over the USB serial port). The source is chosen automatically.
+- Input mode and LED source are independent.
+- Everything is set with the existing config button and the beams. The tower LEDs show the feedback.
+
+## Input modes
+
+| Mode | USB device | Beams 0-5 (bottom to top) | Test / Service / Coin | Use for |
+|---|---|---|---|---|
+| IO4 | SEGA `VID_0CA3&PID_0021` + serial port | IO4 input report bits | IO4 test / service bits, coin counter | CHUNITHM NEW!! and later (segatools `chusanhook`) |
+| F13-F18 (default) | Pro Micro VID/PID (keyboard + serial port) | F13, F14, F15, F16, F17, F18 | F1 / F2 / F3 | Older versions, UMIGURI, everything else |
+| a-f | Pro Micro VID/PID (keyboard + serial port) | a, b, c, d, e, f | F1 / F2 / F3 | Same as F13-F18. On AZERTY layouts `a` reads as `q` |
+
+Beam index, pins and keys:
+
+| Beam index | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| Pin | 8 | 14 | 9 | 15 | 10 | 16 |
+| Tower | left | right | left | right | left | right |
+| a-f key | a | b | c | d | e | f |
+| F-key | F13 | F14 | F15 | F16 | F17 | F18 |
+
+If the towers are plugged into the wrong sides, the order becomes b, a, d, c, f, e. Set `TOWERS_SWAPPED` to 1 in `ChunithmIO/config.h` instead of rewiring.
+
+The keyboard is an NKRO keyboard: all 6 beams and the 3 buttons work at the same time.
+
+IO4 mode works only for CHUNITHM NEW!! and later. Versions up to PARADISE LOST read the air towers over JVS: use a keyboard mode for those.
+
+## Buttons
+
+All buttons connect a pin to GND (internal pull-ups).
+
+| Button | Pin |
+|---|---|
+| Config (already in maryushi3's build) | 3 |
+| Test | 2 |
+| Service | 4 |
+| Coin | 7 |
+
+## Menus
+
+### Input mode (at power-on)
+
+The input mode changes the USB device, so it is chosen at power-on.
+
+1. Hold the config button while you plug in the board. Keep holding it after the red, green, blue start-up test.
+2. The towers blink the **current** mode: IO4 = magenta, 1 blink. F13-F18 = cyan, 2 blinks. a-f = yellow, 3 blinks.
+3. Move your hand up into the beams and out again (the hand comes from below). The **highest** beam you reach selects:
+   - beams 0-1 (pins 8/14, bottom) = IO4
+   - beams 2-3 (pins 9/15, middle) = F13-F18
+   - beams 4-5 (pins 10/16, top) = a-f
+
+   The last movement wins. The towers show the new choice at once.
+4. Release the config button. If the mode changed, it is saved, the towers flash green and the board restarts as the new USB device. If nothing changed, the board just continues.
+
+**Factory reset**: in this menu, block all 6 beams for 3 s (the towers fade up to white). The board saves the defaults (input F13-F18, preset 0, background 1), flashes white and restarts.
+
+### LED preset (any time)
+
+1. Hold the config button for 0.5 s. The towers pulse the current preset once. Shorter presses do nothing.
+2. While the button is held, the game sees no beams (keys released, IO4 reports keep going with all beams clear).
+3. Choose with your fingers in the beams (live preview):
+   - Color preset = binary code from beams 0, 1, 2 (pin 8 = bit 0, pin 14 = bit 1, pin 9 = bit 2). The preset stays unchanged until you block one of these beams for the first time; after that the live bits count (so for `000` = white: touch a color beam, then take all fingers out).
+   - Background: only pin 10 = black, only pin 16 = preset color at 15 %, pins 10 + 16 = full color, neither = no change. Pin 15 is not used.
+4. Release the button to save. The pattern that was stable for 150 ms before the release counts, so a finger that leaves at the same moment does not change the result. If you blocked no beam at all, nothing is saved.
+
+| Code | Preset (left / right) |
+|---|---|
+| 0 | white / white |
+| 1 | red / blue |
+| 2 | aqua / dark magenta |
+| 3 | yellow / red |
+| 4 | medium violet red |
+| 5 | lime |
+| 6 | deep sky blue |
+| 7 | off |
+
+Settings are stored in EEPROM (address 1 = background, 2 = preset, as in maryushi3's firmware, so your preset survives the update; 3 = input mode). The firmware writes only on menu release and only bytes that changed.
+
+## Tower LEDs: built-in or game
+
+While segatools sends LED data to the board's USB serial port, the towers show the game colors (raw values, the game drives them dim). Otherwise they show the built-in preset with the hand effect. The game source stays active while the port is open and a valid frame arrived, or for 2 s after the last frame if the port does not signal "open" (`GAME_LED_TIMEOUT_MS`).
+
+If the game colors appear upside down on the towers, set `GAME_LED_REVERSED` to 1 in `ChunithmIO/config.h`.
+
+## segatools settings
+
+For the TeamTofuShop fork; no code changes needed. Do not use a custom `[chuniio] path=` DLL: it replaces the stock chuniio and the LED output stops.
+
+Common to all modes:
+
+```ini
+[slider]
+enable=0            ; real slider on COM1
+[led15093]
+enable=1            ; emulated LED boards (no board error, the LED output works)
+[led]
+cabLedOutputPipe=1      ; keep if you use other tools on the pipe
+cabLedOutputSerial=1    ; game colors on the towers (0 = built-in presets only)
+serialPort=COMx         ; this board's USB serial port
+controllerLedOutputSerial=0
+```
+
+IO4 mode (CHUNITHM NEW!! and later):
+
+```ini
+[io4]
+enable=0            ; amdaemon uses this board as the real IO4
+```
+
+Keyboard F13-F18 mode:
+
+```ini
+[io3]
+ir=0                ; else Space is "hand emulation" and the per-beam keys do not work
+[ir]
+ir1=0x7C
+ir2=0x7D
+ir3=0x7E
+ir4=0x7F
+ir5=0x80
+ir6=0x81
+```
+
+For a-f: `ir1=0x41` to `ir6=0x46`. Test / service / coin use the segatools defaults (F1 / F2 / F3).
+
+The IO4 mode and the keyboard modes are different USB devices, so Windows can give the serial port a different COM number in each mode. Check `serialPort` after a mode change, or set the same number for both in Device Manager (port properties, Advanced, COM Port Number).
+
+## Building and uploading
+
+With [PlatformIO](https://platformio.org/) (versions pinned in `platformio.ini`):
+
+```sh
+pio run                  # build
+pio run -t upload        # build and upload
+pio run -e leonardo -t upload   # for clones with the Leonardo bootloader
+```
+
+With the Arduino IDE: open `ChunithmIO/ChunithmIO.ino`, select "SparkFun Pro Micro" (5V/16MHz) or "Arduino Leonardo", install FastLED 3.9.4 or newer. The Keyboard library is not needed (the firmware has its own USB code; VID/PID and strings are set at runtime).
+
+The upload uses the USB serial port (1200-baud reset) in every input mode.
+
+The firmware version is shown as the USB device revision in the keyboard modes (Device Manager, Details, Hardware Ids, `REV_0200` = 2.0.0) and in the product name.
 
 ## Overview
 
@@ -15,20 +157,7 @@ The Chunithm panel is made of air towers and a ground slider.
 
 ### Air towers
 
-The air towers are made of 6 photo interrupters and 2 LED strips which can be interfaced with an Arduino. See `ChunithmIO` for a firmware example which turns them into a keyboard device.
-
-In this example, each IR sensor responds 1:1 to a key, i.e. when covered, the key is pressed, and when uncovered, the key is released. Going from the bottom to the top the keys are `a`, `b`, `c`, `d`, `e`, `f`. Their keycodes are as follows
-
-```
-ir1=0x41
-ir2=0x42
-ir3=0x43
-ir4=0x44
-ir5=0x45
-ir6=0x46
-```
-
-As each tower has 3 sensors and 3 emitters, so if you switch sides when wiring them up, the keys will get shuffled into the following order: `b`, `a`, `d`, `c`, `f`, `e`.
+The air towers are made of 6 photo interrupters and 2 LED strips which can be interfaced with an Arduino. See `ChunithmIO` for the firmware.
 
 ### Ground Slider
 
@@ -68,6 +197,10 @@ This is the air strings (sensors) connector.
 - 8 to 10 (stripped white) - to the Arduino GPIO 8, 9, and 10 (left tower) or 14, 15, and 16 (right tower),
 - 11 and 12 (black) - to Arduino GND,
 - 15 (green) - earth (can be left disconnected)
+
+#### Buttons
+
+Test = pin 2, service = pin 4, coin = pin 7, config = pin 3. Each button connects its pin to GND.
 
 #### YLP-06V (connects into an YLR-06V)
 
