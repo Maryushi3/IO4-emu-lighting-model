@@ -1,6 +1,7 @@
 #include "game_leds.h"
 
 #include "config.h"
+#include "usb_devices.h"
 
 namespace {
 
@@ -95,10 +96,12 @@ void gameLedsPoll() {
   if (portWasOpen && !open) frameSinceOpen = false;
   portWasOpen = open;
 
+  // At most both banks plus what arrives meanwhile, so a fast sender cannot
+  // hold up the loop.
   uint8_t buf[64];
-  for (;;) {
-    int n = USB_Recv(CDC_RX, buf, sizeof(buf));
-    if (n <= 0) break;
+  for (uint8_t k = 0; k < 4; k++) {
+    int n = cdcReadPacket(buf);
+    if (n < 0) break;
     for (int i = 0; i < n; i++) feed(buf[i]);
   }
 }

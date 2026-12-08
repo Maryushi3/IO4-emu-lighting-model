@@ -54,6 +54,13 @@ struct Io4InputReport {
 #pragma pack(pop)
 static_assert(sizeof(Io4InputReport) == 64, "IO4 input report size");
 
+// Reads one packet from the CDC (serial port) OUT endpoint into buf (64
+// bytes). Returns its length, 0 for a zero-length packet, or -1 if none is
+// waiting. Use this instead of Serial.read()/USB_Recv(): the core never frees
+// the endpoint bank after a zero-length packet, and the host sends one after
+// every write whose length is a multiple of 64. Reception then stops for good.
+int cdcReadPacket(uint8_t *buf);
+
 // SEGA 837-15257 "IO4" emulation.
 class Io4Hid : public PluggableUSBModule {
  public:

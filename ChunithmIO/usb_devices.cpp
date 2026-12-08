@@ -68,6 +68,8 @@ static int epReadPacket(uint8_t ep, uint8_t *buf, uint8_t maxLen) {
   return n < 0 ? -1 : (n > maxLen ? maxLen : n);
 }
 
+int cdcReadPacket(uint8_t *buf) { return epReadPacket(CDC_RX, buf, 64); }
+
 // The core ends a control IN transfer with the ClearIN() in its ISR. If the
 // data is a multiple of 64 bytes and shorter than wLength, the host needs a
 // zero-length packet, which the core never sends. Call after sending `sent`
