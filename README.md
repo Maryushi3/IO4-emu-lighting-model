@@ -135,7 +135,7 @@ ir6=0x81
 
 For a-f: `ir1=0x41` to `ir6=0x46`. Test / service / coin use the segatools defaults (F1 / F2 / F3).
 
-The IO4 mode and the keyboard modes are different USB devices, so Windows can give the serial port a different COM number in each mode. Check `serialPort` after a mode change, or set the same number for both in Device Manager (port properties, Advanced, COM Port Number).
+The IO4 mode and the keyboard modes are different USB devices, so Windows can give the serial port a different COM number in each mode. In IO4 mode the board has no USB serial number (like the real IO4), so the COM number can also change when you plug it into a different USB port. Check `serialPort` after a mode change or a port change, or set the same number for both in Device Manager (port properties, Advanced, COM Port Number).
 
 ## Building and uploading
 

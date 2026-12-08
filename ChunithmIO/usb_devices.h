@@ -18,7 +18,8 @@
 class UsbIdentity : public PluggableUSBModule {
  public:
   UsbIdentity() : PluggableUSBModule(0, 0, nullptr) {}
-  // All strings in PROGMEM.
+  // All strings in PROGMEM. serial may be nullptr: the device then reports
+  // no serial number (iSerialNumber 0), like the real IO4.
   void configure(uint16_t vid, uint16_t pid, uint16_t bcd, const char *manufacturer,
                  const char *product, const char *serial);
   bool begin() { return PluggableUSB().plug(this); }

@@ -16,7 +16,6 @@ namespace {
 // USB strings (PROGMEM, served by UsbIdentity)
 const char kIo4Manufacturer[] PROGMEM = IO4_MANUFACTURER;
 const char kIo4Product[] PROGMEM = IO4_PRODUCT;
-const char kIo4Serial[] PROGMEM = IO4_SERIAL;
 const char kKbManufacturer[] PROGMEM = KB_MANUFACTURER;
 const char kKbProduct[] PROGMEM = KB_PRODUCT;
 const char kKbSerial[] PROGMEM = KB_SERIAL;
@@ -295,7 +294,7 @@ void initVariant() {
   settingsLoad();
   activeInputMode = settings.input_mode;
   if (activeInputMode == INPUT_IO4) {
-    usbIdentity.configure(IO4_VID, IO4_PID, IO4_BCD, kIo4Manufacturer, kIo4Product, kIo4Serial);
+    usbIdentity.configure(IO4_VID, IO4_PID, IO4_BCD, kIo4Manufacturer, kIo4Product, nullptr);
     usbIdentity.begin();
     io4Hid.begin();
   } else {

@@ -85,10 +85,11 @@
 #define IO4_VID 0x0CA3
 #define IO4_PID 0x0021
 #define IO4_BCD 0x0100
-#define IO4_MANUFACTURER "SEGA"
+// Strings as read from a real 837-15257 board (note the three spaces after
+// 15257). The real board has no serial number string.
+#define IO4_MANUFACTURER "SEGA INTERACTIVE"
 #define IO4_PRODUCT \
-  "I/O CONTROL BD;15257;01;90;1831;6679A;00;GOUT=14_ADIN=8,E_ROTIN=4_COININ=2_SWIN=2,E_UQ1=41,6;"
-#define IO4_SERIAL "00015257"
+  "I/O CONTROL BD;15257   ;01;90;1831;6679A;00;GOUT=14_ADIN=8,E_ROTIN=4_COININ=2_SWIN=2,E_UQ1=41,6;"
 
 // Keyboard modes use the VID/PID of the selected board definition
 // (USB_VID/USB_PID from the Arduino core build), so a normal Pro Micro /

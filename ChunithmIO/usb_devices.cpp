@@ -115,7 +115,7 @@ int UsbIdentity::getDescriptor(USBSetup &setup) {
   if (setup.wValueH == USB_DEVICE_DESCRIPTOR_TYPE) {
     // Class EF/02/01 (IAD) because the CDC function uses an IAD.
     DeviceDescriptor desc = D_DEVICE(0xEF, 0x02, 0x01, 64, vid_, pid_, bcd_, IMANUFACTURER,
-                                     IPRODUCT, ISERIAL, 1);
+                                     IPRODUCT, (uint8_t)(serial_ ? ISERIAL : 0), 1);
     return USB_SendControl(0, &desc, sizeof(desc));
   }
 
@@ -126,6 +126,7 @@ int UsbIdentity::getDescriptor(USBSetup &setup) {
       case IPRODUCT:
         return sendStringDescriptorP(product_, setupLength(setup));
       case ISERIAL:
+        if (!serial_) return 0;
         return sendStringDescriptorP(serial_, setupLength(setup));
       default:
         return 0;  // 0 = language IDs, handled by the core
@@ -217,7 +218,8 @@ int Io4Hid::getInterface(uint8_t *interfaceCount) {
   *interfaceCount += 1;
   const uint16_t rlen = sizeof(io4ReportDescriptor);
   const uint8_t desc[] = {
-      // Interface: HID, no subclass/protocol, 2 endpoints, iInterface = product string
+      // Interface: HID, no subclass/protocol, 2 endpoints, iInterface = product
+      // string. The real board has 0 here, but it is not a composite device.
       9, 4, pluggedInterface, 0, 2, 3, 0, 0, USB_STRING_IPRODUCT,
       // HID descriptor
       9, HID_DESC_TYPE_HID, 0x11, 0x01, 0, 1, HID_DESC_TYPE_REPORT, lowByte(rlen), highByte(rlen),
